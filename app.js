@@ -298,7 +298,7 @@ async function generateLiveHash() {
     const val = document.getElementById('hash-input-text').value;
     const outputEl = document.getElementById('hash-output-result');
     if(!val.trim()) {
-        outputEl.innerText = "جاري الانتظار...";
+        outputEl.innerText = "جارٍ الانتظار...";
         return;
     }
     try {
@@ -311,7 +311,7 @@ async function generateLiveHash() {
 
 function copyGeneratedHash() {
     const outputEl = document.getElementById('hash-output-result').innerText;
-    if(outputEl && outputEl !== "جاري الانتظار..." && outputEl !== "خطأ في توليد الهاش") {
+    if(outputEl && outputEl !== "جارٍ الانتظار..." && outputEl !== "خطأ في توليد الهاش") {
         navigator.clipboard.writeText(outputEl);
         alert("تمّ نسخ الهاش بنجاح! 📋✨");
     } else {
@@ -670,7 +670,7 @@ function initAdminEditor() {
     if(!quillAdmin) {
         quillAdmin = new Quill('#admin-editor', {
             theme: 'snow',
-            placeholder: 'اكتب محتوى المنشور هنا...',
+            placeholder: 'اكتب محتوى المنشور هُنا...',
             modules: {
                 toolbar: [
                     [{ 'header': [1, 2, 3, false] }],
@@ -1414,7 +1414,7 @@ function renderPosts() {
                                 متصفّحك لا يدعم مشغّل الفيديو.
                             </video>
                             <div style="margin-top: 8px; text-align: left;">
-                                <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.85rem; text-decoration: underline;">🎬 تحميل أو فتح ملفّ الفيديو</a>
+                                <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.85rem; text-decoration: underline;">🎬 تحميل أو فتح ملف الفيديو</a>
                             </div>
                         </div>
                     `;
@@ -1603,7 +1603,7 @@ function renderFidaaTabContent(feed) {
                         </div>
                         <button class="btn-reply-toggle" onclick="toggleReplyForm(${tIdx})" style="margin-top:10px;">✍️ كتابة مكتوب أو ردّ</button>
                         <div class="reply-form-box" id="reply-form-${tIdx}">
-                            <input type="text" id="reply-author-${tIdx}" placeholder="اسمك الكريم..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
+                            <input type="text" id="reply-author-${tIdx}" placeholder="اسمك الجميل..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
                             <div class="editor-container reply-editor-container">
                                 <div id="reply-editor-${tIdx}"></div>
                             </div>
@@ -1635,7 +1635,7 @@ function renderFidaaTabContent(feed) {
                         </div>
                         <button class="btn-reply-toggle" onclick="toggleReplyForm(${tIdx})" style="margin-top:10px;">✍️ كتابة مكتوب أو ردّ</button>
                         <div class="reply-form-box" id="reply-form-${tIdx}">
-                            <input type="text" id="reply-author-${tIdx}" placeholder="اسمك الكريم..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
+                            <input type="text" id="reply-author-${tIdx}" placeholder="اسمك الجميل..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
                             <div class="editor-container reply-editor-container">
                                 <div id="reply-editor-${tIdx}"></div>
                             </div>
@@ -1665,7 +1665,7 @@ function toggleFidaaForm() {
             setTimeout(() => {
                 fidaaEditor = new Quill('#fidaa-editor', {
                     theme: 'snow',
-                    placeholder: 'اكتب مكتوبك أو منشورك هنا...',
+                    placeholder: 'اكتب مكتوبك أو منشورك هُنا...',
                     modules: {
                         toolbar: [
                             [{ 'header': [1, 2, 3, false] }],
@@ -1698,7 +1698,7 @@ async function submitFidaaPost() {
     const submitBtn = document.getElementById('fidaa-submit-btn');
     const statusMsg = document.getElementById('fidaa-status-msg');
 
-    submitBtn.innerText = "جاري النّشر...";
+    submitBtn.innerText = "جارٍ النّشر...";
     submitBtn.disabled = true;
 
     const formattedDate = getFormattedTimestamp();
@@ -1706,7 +1706,7 @@ async function submitFidaaPost() {
     try {
         const payload = {
             recordType: "fidaa_post",
-            author: "مكتوب حرّ",
+            author: "مكتوب حر",
             message: contentHTML,
             date: formattedDate
         };
@@ -1815,7 +1815,7 @@ async function submitPublicReply(index) {
     }
 
     const btn = document.getElementById(`reply-btn-${index}`);
-    btn.innerText = "جاري إرسال المكتوب...";
+    btn.innerText = "جارٍ إرسالُ المكتوب...";
     btn.disabled = true;
 
     const formattedDate = getFormattedTimestamp();
@@ -1899,7 +1899,7 @@ async function uploadDirectAsset(folderName) {
     }
 
     if (!fileInput || fileInput.files.length === 0) {
-        alert('الرّجاء اختيار ملفّ أو صورة أو فيديو من جهازك أوّلًا!');
+        alert('يُرجى اختيار ملف أو صورة أو فيديو من جهازك أوّلًا!');
         return;
     }
 
@@ -1907,7 +1907,7 @@ async function uploadDirectAsset(folderName) {
     const reader = new FileReader();
     
     statusMsg.style.color = "var(--warning)";
-    statusMsg.innerText = "جاري رفع الملفّ إلى GitHub...";
+    statusMsg.innerText = "جارٍ رفع الملف إلى GitHub...";
 
     reader.onload = async function() {
         try {
@@ -1938,7 +1938,7 @@ async function uploadDirectAsset(folderName) {
                 const currentVal = document.getElementById('post-image-url').value.trim();
                 document.getElementById('post-image-url').value = currentVal ? currentVal + ', ' + rawUrl : rawUrl;
                 statusMsg.style.color = "var(--success)";
-                statusMsg.innerText = "✅ تمّ رفع الملفّ بنجاح وإضافته إلى الرّابط!";
+                statusMsg.innerText = "✅ تمّ رفع الملف بنجاح وإضافته إلى الرّابط!";
                 fileInput.value = '';
             } else {
                 statusMsg.style.color = "var(--error)";
@@ -2060,7 +2060,7 @@ async function saveOrUpdatePost() {
 
     if(!token) {
         feedback.style.color = "var(--error)";
-        feedback.innerText = "الرّجاء إدخال الـ GitHub Token!";
+        feedback.innerText = "يُرجى إدخال الـ GitHub Token!";
         return;
     }
 
@@ -2072,7 +2072,7 @@ async function saveOrUpdatePost() {
 
     localStorage.setItem('hur_gh_token', token);
     btn.disabled = true;
-    btn.innerText = "جاري التّحديث في المستودع...";
+    btn.innerText = "جارٍ التّحديث في المستودع...";
     feedback.innerText = "";
 
     const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/posts.json`;
@@ -2160,7 +2160,7 @@ async function deletePost(index) {
     const feedback = document.getElementById('admin-feedback');
 
     if(!token) {
-        alert("الرّجاء إدخال الـ GitHub Token أوّلًا!");
+        alert("يُرجى إدخال الـ GitHub Token أوّلًا!");
         return;
     }
 
