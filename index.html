@@ -13,15 +13,13 @@
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
 
-    <!-- ربط ملف الستايل والتصميم الخارجي -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- أزرار التنقل السريع العائمة (تظهر إذا زاد عدد المنشورات عن 5) -->
     <div class="scroll-nav-container" id="scrollNavContainer">
-        <button class="scroll-nav-btn" onclick="scrollToTopPage()" title="الذهاب إلى بداية الصفحة">▲</button>
-        <button class="scroll-nav-btn" onclick="scrollToBottomPage()" title="الذهاب إلى نهاية الصفحة">▼</button>
+        <button class="scroll-nav-btn" onclick="scrollToTopPage()" title="الذّهاب إلى بداية الصّفحة">▲</button>
+        <button class="scroll-nav-btn" onclick="scrollToBottomPage()" title="الذّهاب إلى نهاية الصّفحة">▼</button>
     </div>
 
     <div class="image-modal" id="imgModal">
@@ -34,7 +32,7 @@
     <div class="main-wrapper">
         <header>
             <div class="header-top-bar">
-                <span id="live-date">📅 جاري التحميل...</span>
+                <span id="live-date">📅 جاري التّحميل...</span>
                 <span id="live-clock" style="font-weight: 700; letter-spacing: 1px;">⏰ 00:00:00 AM</span>
             </div>
             <div class="brand-logo" onclick="resetToHome()">HUR</div>
@@ -43,7 +41,7 @@
 
         <div class="hash-card" id="hash-login-screen" style="display: none;">
             <h2>🔐 HasH Portal Authentication</h2>
-            <p style="color: var(--text-muted); margin-bottom: 20px;">الرجاء إدخال رمز المرور للوصول إلى بوابة الهاش</p>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">الرّجاء إدخال رمز المرور للوصول إلى بوّابة الهاش</p>
             <input type="password" id="hash-passcode-input" placeholder="رمز المرور (HasH)..." onkeypress="if(event.key === 'Enter') verifyHashPass()">
             <button onclick="verifyHashPass()">دخول</button>
             <p class="error-text" id="hash-login-error">رمز المرور غير صحيح!</p>
@@ -51,10 +49,10 @@
 
         <div class="hash-card" id="hash-screen" style="display: none;">
             <h2>🔐 HasH Generator Portal</h2>
-            <p style="color: var(--text-muted); margin-bottom: 20px;">أدخل النص أو رمز المرور لتوليد الهاش الخاص به فوراً</p>
-            <input type="text" id="hash-input-text" placeholder="اكتب الباسوورد أو النص هنا..." oninput="generateLiveHash()">
+            <p style="color: var(--text-muted); margin-bottom: 20px;">أدخل النّصّ أو رمز المرور لتوليد الهاش الخاصّ به فورًا</p>
+            <input type="text" id="hash-input-text" placeholder="اكتب كلمة المرور أو النّصّ هنا..." oninput="generateLiveHash()">
             <div style="background: rgba(2, 6, 23, 0.8); border: 1px solid var(--border); padding: 15px; border-radius: 12px; margin-bottom: 20px; word-break: break-all; text-align: left; direction: ltr;">
-                <span style="font-size: 0.8rem; color: var(--primary); display: block; margin-bottom: 5px; font-family: 'Tajawal'; text-align: right;">الهاش الناتج (SHA-256):</span>
+                <span style="font-size: 0.8rem; color: var(--primary); display: block; margin-bottom: 5px; font-family: 'Tajawal'; text-align: right;">الهاش النّاتج (SHA-256):</span>
                 <code id="hash-output-result" style="color: var(--success); font-size: 0.95rem; font-family: monospace;">جاري الانتظار...</code>
             </div>
             <button onclick="copyGeneratedHash()">📋 نسخ الهاش</button>
@@ -62,25 +60,23 @@
 
         <div class="auth-card" id="login-screen">
             <h2>🔒 Restricted Access</h2>
-            <p style="color: var(--text-muted); margin-bottom: 20px;">الرجاء إدخال رمز المرور للمتابعة</p>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">الرّجاء إدخال رمز المرور للمتابعة</p>
             <input type="password" id="passcode-input" placeholder="رمز المرور..." onkeypress="if(event.key === 'Enter') verifyPass()">
             <button onclick="verifyPass()">دخول</button>
             <p class="error-text" id="login-error" style="color: var(--error); font-weight: 700;"></p>
         </div>
 
         <div class="admin-card" id="admin-panel" style="display: none;">
-            <h2>🛠️ لوحة التحكم والإدارة الذكية</h2>
-            <p style="color: var(--text-muted); margin-bottom: 20px;">إدارة المحتوى ومراقبة البيانات والنشاطات</p>
+            <h2>🛠️ لوحة التّحكّم والإدارة الذّكيّة</h2>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">إدارة المحتوى ومراقبة البيانات والنّشاطات</p>
 
-            <!-- تبويبات لوحة الأدمن -->
             <div class="tabs-container" style="margin-bottom: 22px;">
                 <button type="button" id="admin-tab-content-btn" class="tab-btn active" onclick="switchAdminTab('content')">📝 إدارة المحتوى</button>
-                <button type="button" id="admin-tab-analytics-btn" class="tab-btn" onclick="switchAdminTab('analytics')">📊 البيانات والنشاطات</button>
+                <button type="button" id="admin-tab-analytics-btn" class="tab-btn" onclick="switchAdminTab('analytics')">📊 البيانات والنّشاطات</button>
             </div>
 
-            <!-- التبويب الأول: إدارة المحتوى -->
             <div id="admin-content-section">
-                <p style="color: var(--text-muted); margin-bottom: 20px;">انشر محتوى بكل احترافية باستخدام محرر النصوص</p>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">انشر محتوىً بكلّ احترافيّة باستخدام محرّر النّصوص</p>
                 
                 <input type="password" id="gh-token" placeholder="GitHub Personal Access Token...">
                 <input type="hidden" id="edit-index" value="-1">
@@ -99,31 +95,31 @@
                     <option value="archives">📁 المحفوظات</option>
                 </select>
 
-                <input type="text" id="post-folder" placeholder="اسم الفولدر أو التصنيف الفرعي (اختياري)...">
+                <input type="text" id="post-folder" placeholder="اسم المجلّد أو التّصنيف الفرعيّ (اختياريّ)...">
 
                 <div class="editor-container">
                     <div id="admin-editor"></div>
                 </div>
 
-                <input type="text" id="post-image-url" placeholder="رابط الصورة، الفيديو أو الملف (لإضافة متعدد افصل بينها بفارزة ,)...">
+                <input type="text" id="post-image-url" placeholder="رابط الصّورة أو الفيديو أو الملفّ (لإضافة متعدّد افصل بينها بفاصلة ,)...">
                 
                 <div style="text-align: right; margin-bottom: 20px;">
-                    <label for="post-scheduled-time" style="font-size: 0.9rem; color: var(--primary); display: block; margin-bottom: 8px; font-weight: 700;">⏰ جدول النشر الدقيق (اتركه فارغاً للنشر الفوري):</label>
+                    <label for="post-scheduled-time" style="font-size: 0.9rem; color: var(--primary); display: block; margin-bottom: 8px; font-weight: 700;">⏰ جدول النّشر الدّقيق (اتركه فارغًا للنّشر الفوريّ):</label>
                     <input type="datetime-local" id="post-scheduled-time" step="1" style="margin-bottom: 0;">
                 </div>
 
                 <div class="upload-box-admin">
-                    <p style="font-size:0.9rem; color:var(--primary); margin-bottom:8px; font-weight:700;">📂 رفع ملف، صورة أو فيديو مباشرة لمستودع GitHub:</p>
+                    <p style="font-size:0.9rem; color:var(--primary); margin-bottom:8px; font-weight:700;">📂 رفع ملفّ أو صورة أو فيديو مباشرةً إلى مستودع GitHub:</p>
                     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                         <input type="file" id="direct-file-input" style="margin-bottom:0; flex-grow:1; font-size:0.85rem; padding:8px;">
                         <button type="button" onclick="uploadDirectAsset('images')" style="width:auto; padding:8px 16px; font-size:0.9rem;">رفع صورة 🖼️</button>
-                        <button type="button" onclick="uploadDirectAsset('files')" style="width:auto; padding:8px 16px; font-size:0.9rem; background:linear-gradient(135deg, var(--success), #059669); color:#fff;">رفع ملف/فيديو/صوت 📄🎬🎧</button>
+                        <button type="button" onclick="uploadDirectAsset('files')" style="width:auto; padding:8px 16px; font-size:0.9rem; background:linear-gradient(135deg, var(--success), #059669); color:#fff;">رفع ملفّ/فيديو/صوت 📄🎬🎧</button>
                     </div>
                     <p id="upload-status-msg" style="font-size:0.8rem; margin-top:6px; color:var(--warning);"></p>
                 </div>
                 
-                <button id="publish-btn" onclick="saveOrUpdatePost()">🚀 نشر أو جدول المحتوى</button>
-                <button id="cancel-edit-btn" onclick="cancelEdit()" style="display:none; background:#334155; color:#fff; margin-top:10px;">إلغاء التعديل</button>
+                <button id="publish-btn" onclick="saveOrUpdatePost()">🚀 نشر أو جدولة المحتوى</button>
+                <button id="cancel-edit-btn" onclick="cancelEdit()" style="display:none; background:#334155; color:#fff; margin-top:10px;">إلغاء التّعديل</button>
                 
                 <p id="admin-feedback" style="margin-top: 15px; font-weight: 700;"></p>
 
@@ -134,11 +130,10 @@
                 </div>
             </div>
 
-            <!-- التبويب الثاني: البيانات والنشاطات -->
             <div id="admin-analytics-section" style="display: none;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" id="filter-id-all" class="folder-chip active" onclick="setAnalyticsIdentityFilter('ALL')" style="width:auto; padding:6px 14px;">الكل</button>
+                        <button type="button" id="filter-id-all" class="folder-chip active" onclick="setAnalyticsIdentityFilter('ALL')" style="width:auto; padding:6px 14px;">الكلّ</button>
                         <button type="button" id="filter-id-hur" class="folder-chip" onclick="setAnalyticsIdentityFilter('HUR')" style="width:auto; padding:6px 14px;">HUR</button>
                         <button type="button" id="filter-id-fidaa" class="folder-chip" onclick="setAnalyticsIdentityFilter('FiDAA')" style="width:auto; padding:6px 14px;">FiDAA</button>
                     </div>
@@ -165,7 +160,6 @@
                 <button id="tab-archives" class="tab-btn" onclick="switchTab('archives')">📁 المحفوظات</button>
             </div>
 
-            <!-- بار الأدوات الحديث (بحث + تحديث) مع تعديل زر التحديث ليصبح أيقونة فقط -->
             <div class="content-tools-bar">
                 <button class="search-toggle-btn" onclick="toggleSearchBox()">
                     <span>🔍</span> بحث
@@ -174,18 +168,17 @@
                     <span>🔄</span>
                 </button>
                 
-                <!-- حاوية البحث المنبثقة الفخمة (Absolute) -->
                 <div class="search-dropdown-container" id="searchDropdown">
-                    <input type="text" id="globalSearchInput" class="search-input-box" placeholder="ابحث عن أي كلمة أو جملة في المنشورات أو الردود..." oninput="executeGlobalSearch()">
+                    <input type="text" id="globalSearchInput" class="search-input-box" placeholder="ابحث عن أيّ كلمة أو جملة في المنشورات أو الرّدود..." oninput="executeGlobalSearch()">
                     <div class="search-results-list" id="searchResultsList">
-                        <p style="color: var(--text-muted); text-align: center; font-size: 0.85rem; padding: 10px;">اكتب شيئاً للبحث في أرشيف المنصة والردود...</p>
+                        <p style="color: var(--text-muted); text-align: center; font-size: 0.85rem; padding: 10px;">اكتب شيئًا للبحث في أرشيف المنصّة والرّدود...</p>
                     </div>
                 </div>
             </div>
 
             <div class="back-home-bar" id="back-bar">
                 <button class="btn-3d-back" onclick="resetToHome()">
-                    <span>↩ العودة للرئيسية</span>
+                    <span>↩ العودة إلى الرّئيسيّة</span>
                 </button>
             </div>
 
@@ -197,11 +190,10 @@
 
         <footer>
             <div style="margin-bottom: 8px;">© Designed by HUR</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); opacity: 0.6; letter-spacing: 0.5px;">v1.5.10</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); opacity: 0.6; letter-spacing: 0.5px;">v1.6.11</div>
         </footer>
     </div>
 
-    <!-- ربط ملف الجافاسكريبت والمنطق البرمجي الخارجي -->
     <script src="app.js"></script>
 </body>
 </html>
