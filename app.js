@@ -16,7 +16,7 @@ const _securePassHashes = {
 
 async function hashString(str) {
     if (!window.crypto || !window.crypto.subtle) {
-        throw new Error("عيني ، تشفير SHA-256 ما يشتغل على ملف محلي (file://). لازم ترفعه لـ GitHub أو تستخدم Localhost حتى يشتغل نظام الحماية!");
+        throw new Error("، تشفير SHA-256 لا يعمل على ملفّ محليّ (file://). يجب رفعه إلى GitHub أو استخدام Localhost حتّى يعمل نظام الحماية!");
     }
     const encoder = new TextEncoder();
     const data = encoder.encode(str.trim());
@@ -107,13 +107,10 @@ async function decryptText(encryptedBase64, password) {
 const GITHUB_USER = 'huriq'; 
 const REPO_NAME = 'huriq.github.io';
 
-// 1. الشيت الأول (القديم): للردود كُلّها فقط
 const REPLIES_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyPMCgAG1iEPGWBatL_vqDYSmZtqDBlLcYGSIx4fgDCU2ykDrbj2yNcV1BtgnwFKQvQ/exec";
 
-// 2. الشيت الثاني (جديد): لمنشورات تبويب "م.الفِدَاء" فقط
 const FIDAA_POSTS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyzrK5cvX1Y-Ide2YRpEq3tbMeJrzS_Mxgst7JTf0PkajWxfAzZzRtqxOX5u4x7Oh2tkw/exec";
 
-// 3. الشيت الثالث (جديد): لسجل البيانات والنشاطات فقط
 const ACTIVITY_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxL0S5mns8Ih2JHXF1LM7ACrIhPelp1I2u8QXGXoK43VEdyALxDAzA53DHPYJD7wMTTvw/exec";
 
 const WEB_APP_URL = REPLIES_WEB_APP_URL;
@@ -154,16 +151,95 @@ function extractPlainTextFromHtml(htmlStr) {
     if (!htmlStr) return '';
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = htmlStr;
-    return (tempDiv.textContent || tempDiv.innerText || '')
-        .replace(/\u00A0/g, ' ')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
+
+    const blockTags = new Set(['P', 'DIV', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER']);
+    const parts = [];
+    let currentLine = '';
+
+    function appendWithSpace(chunk) {
+        if (!chunk) return;
+        const normalized = chunk.replace(/\u00A0/g, ' ');
+        if (!normalized) return;
+
+        const endsWithSpace = /\s$/.test(currentLine);
+        const startsWithSpace = /^\s/.test(normalized);
+
+        if (currentLine && !endsWithSpace && !startsWithSpace) {
+            currentLine += ' ';
+        }
+        currentLine += normalized;
+    }
+
+    function commitLine() {
+        const cleanedLine = currentLine.replace(/[ \t]{2,}/g, ' ').trim();
+        if (cleanedLine) {
+            parts.push(cleanedLine);
+        }
+        currentLine = '';
+    }
+
+    function walk(node) {
+        if (!node) return;
+
+        if (node.nodeType === Node.TEXT_NODE) {
+            const rawText = node.nodeValue || '';
+            if (rawText.trim().length > 0) {
+                appendWithSpace(rawText);
+            } else if (/[\s\u00A0]/.test(rawText) && currentLine && !/\s$/.test(currentLine)) {
+                currentLine += ' ';
+            }
+            return;
+        }
+
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+        const tag = node.tagName.toUpperCase();
+        if (tag === 'BR') {
+            commitLine();
+            return;
+        }
+
+        const isBlock = blockTags.has(tag);
+        if (isBlock && currentLine.trim().length > 0) {
+            commitLine();
+        }
+
+        const children = Array.from(node.childNodes);
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i];
+            walk(child);
+
+            if (child.nodeType === Node.ELEMENT_NODE) {
+                const childTag = child.tagName.toUpperCase();
+                if (!blockTags.has(childTag) && childTag !== 'BR' && i < children.length - 1) {
+                    const nextChild = children[i + 1];
+                    const nextIsText = nextChild && nextChild.nodeType === Node.TEXT_NODE;
+                    const nextStartsSpace = nextIsText && /^\s/.test(nextChild.nodeValue || '');
+                    if (!nextStartsSpace && currentLine && !/\s$/.test(currentLine)) {
+                        const prevEndsSpace = child.nodeType === Node.TEXT_NODE && /\s$/.test(child.nodeValue || '');
+                        if (!prevEndsSpace) {
+                            currentLine += ' ';
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isBlock) {
+            commitLine();
+        }
+    }
+
+    walk(tempDiv);
+    commitLine();
+
+    return parts.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 async function copyPlainTextContent(htmlOrText, labelName) {
     const plainText = extractPlainTextFromHtml(htmlOrText);
     if (!plainText) {
-        alert("لا يوجد نص قابل للنسخ!");
+        alert("لا يوجد نصّ قابل للنّسخ!");
         return;
     }
 
@@ -181,9 +257,9 @@ async function copyPlainTextContent(htmlOrText, labelName) {
             document.execCommand('copy');
             document.body.removeChild(textArea);
         }
-        alert(`تم نسخ نص ${labelName || 'المحتوى'} بنجاح! 📋✨`);
+        alert(`تمّ نسخ نصّ ${labelName || 'المحتوى'} بنجاح! 📋✨`);
     } catch (_) {
-        alert("تعذر نسخ النص تلقائياً، حاول مرة ثانية.");
+        alert("تعذّر نسخ النّصّ تلقائيًّا، حاول مرّةً أخرى.");
     }
 }
 
@@ -204,7 +280,7 @@ function copyReplyText(postIndex, repIdx) {
     const postReplies = repliesMap[postIndex] || [];
     const rep = postReplies[repIdx];
     if (!rep || !rep.text) return;
-    copyPlainTextContent(rep.text, 'الرد');
+    copyPlainTextContent(rep.text, 'الرّدّ');
 }
 
 function verifyHashPass() {
@@ -237,9 +313,9 @@ function copyGeneratedHash() {
     const outputEl = document.getElementById('hash-output-result').innerText;
     if(outputEl && outputEl !== "جاري الانتظار..." && outputEl !== "خطأ في توليد الهاش") {
         navigator.clipboard.writeText(outputEl);
-        alert("تم نسخ الهاش بنجاح! 📋✨");
+        alert("تمّ نسخ الهاش بنجاح! 📋✨");
     } else {
-        alert("لا يوجد هاش صالح للنسخ!");
+        alert("لا يوجد هاش صالح للنّسخ!");
     }
 }
 
@@ -304,7 +380,7 @@ function normalizeLogDateKey(item) {
 
 function detectClientEnvironment() {
     const ua = navigator.userAgent || '';
-    let browser = 'متصفح غير معروف';
+    let browser = 'متصفّح غير معروف';
     if (/Edg\//i.test(ua)) browser = 'Microsoft Edge';
     else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
     else if (/CriOS/i.test(ua)) browser = 'Chrome (iOS)';
@@ -314,7 +390,7 @@ function detectClientEnvironment() {
     else if (/Safari\//i.test(ua) && !/Chrome|Chromium|Android/i.test(ua)) browser = 'Apple Safari';
 
     let os = 'نظام غير معروف';
-    let device = 'كمبيوتر / سطح مكتب';
+    let device = 'حاسوب / سطح مكتب';
     if (/iPhone/i.test(ua)) {
         os = 'iOS (iPhone)';
         device = 'iPhone';
@@ -323,7 +399,7 @@ function detectClientEnvironment() {
         device = 'iPad';
     } else if (/Android/i.test(ua)) {
         os = 'Android';
-        device = /Mobile/i.test(ua) ? 'هاتف أندرويد' : 'جهاز لوحي أندرويد';
+        device = /Mobile/i.test(ua) ? 'هاتف أندرويد' : 'جهاز لوحيّ أندرويد';
     } else if (/Windows NT/i.test(ua)) {
         os = 'Windows';
         device = 'حاسوب Windows';
@@ -507,7 +583,7 @@ function executeGlobalSearch() {
     const listContainer = document.getElementById('searchResultsList');
     
     if (!query) {
-        listContainer.innerHTML = `<p style="color: var(--text-muted); text-align: center; font-size: 0.85rem; padding: 10px;">اكتب شيئاً للبحث في أرشيف المنصة والردود...</p>`;
+        listContainer.innerHTML = `<p style="color: var(--text-muted); text-align: center; font-size: 0.85rem; padding: 10px;">اكتب شيئًا للبحث في أرشيف المنصّة والرّدود...</p>`;
         return;
     }
 
@@ -516,9 +592,7 @@ function executeGlobalSearch() {
     allPostsData.forEach((post, idx) => {
         if (!isPostPublished(post)) return;
         
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = post.content || '';
-        const plainText = (tempDiv.textContent || tempDiv.innerText || '').toLowerCase();
+        const plainText = extractPlainTextFromHtml(post.content || '').toLowerCase();
 
         if (plainText.includes(query) || (post.folder && post.folder.toLowerCase().includes(query))) {
             searchResults.push({
@@ -537,9 +611,7 @@ function executeGlobalSearch() {
 
         if (post && isPostPublished(post)) {
             postReplies.forEach(rep => {
-                const tempRepDiv = document.createElement('div');
-                tempRepDiv.innerHTML = rep.text || '';
-                const repText = (tempRepDiv.textContent || tempRepDiv.innerText || '').toLowerCase();
+                const repText = extractPlainTextFromHtml(rep.text || '').toLowerCase();
                 const authorLower = (rep.author || '').toLowerCase();
 
                 if (repText.includes(query) || authorLower.includes(query)) {
@@ -550,7 +622,7 @@ function executeGlobalSearch() {
                             idx: pIdx,
                             post: post,
                             replyAuthor: rep.author,
-                            snippet: `رد من (${rep.author}): ${repText.substring(0, 60)}...`
+                            snippet: `ردّ من (${rep.author}): ${repText.substring(0, 60)}...`
                         });
                     }
                 }
@@ -559,7 +631,7 @@ function executeGlobalSearch() {
     });
 
     if (searchResults.length === 0) {
-        listContainer.innerHTML = `<p style="color: var(--text-muted); text-align: center; font-size: 0.85rem; padding: 10px;">لم يتم العثور على نتائج تطابق بحثك في المنشورات أو الردود.</p>`;
+        listContainer.innerHTML = `<p style="color: var(--text-muted); text-align: center; font-size: 0.85rem; padding: 10px;">لم يُعثر على نتائج تطابق بحثك في المنشورات أو الرّدود.</p>`;
         return;
     }
 
@@ -569,7 +641,7 @@ function executeGlobalSearch() {
         const folderStr = item.post.folder ? ` ◂ ${item.post.folder}` : '';
         const tabSafe = item.post.type || 'home';
         const folderSafe = item.post.folder || 'all';
-        const badgeLabel = item.type === 'reply' ? '💬 [نتيجة في الردود] ' : '📄 ';
+        const badgeLabel = item.type === 'reply' ? '💬 [نتيجة في الرّدود] ' : '📄 ';
 
         html += `
             <div class="search-result-item" onclick="goToSearchResult('${tabSafe}', '${folderSafe}', ${item.idx}, ${item.type === 'reply'})">
@@ -737,7 +809,7 @@ function renderAnalyticsDashboard() {
         const postObj = isNumeric ? allPostsData[numericIdx] : null;
         let title = isNumeric ? `منشور #${pIdx}` : (postFirstReadByIdentity[`${pIdx}_HUR`]?.postTitle || postFirstReadByIdentity[`${pIdx}_FiDAA`]?.postTitle || pIdx);
         if (postObj && postObj.content) {
-            const plain = postObj.content.replace(/<[^>]*>/g, '').trim();
+            const plain = extractPlainTextFromHtml(postObj.content).trim();
             if (plain) title = plain.substring(0, 45) + (plain.length > 45 ? '...' : '');
         }
         const firstHur = postFirstReadByIdentity[`${pIdx}_HUR`]?.firstReadAt || '—';
@@ -781,15 +853,15 @@ function renderAnalyticsDashboard() {
             <div style="background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); border-radius: 14px; padding: 14px;">
                 <div style="font-size: 0.8rem; color: var(--text-muted);">إجمالي سجلات القراءة</div>
                 <div style="font-size: 1.4rem; font-weight: 800; color: var(--warning); margin-top: 4px;">${toArabicNumbers(filteredLogs.filter(i => i.eventType === 'post_read').length)}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">إجمالي الدخولات: ${toArabicNumbers(loginEntries.length)}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">إجمالي الدّخولات: ${toArabicNumbers(loginEntries.length)}</div>
             </div>
         </div>
 
-        <h3 style="font-family: 'Tajawal', sans-serif; color: var(--primary); margin-bottom: 12px; font-size: 1.1rem;">📖 قراءة المنشورات (عدد المرات وأول قراءة)</h3>
+        <h3 style="font-family: 'Tajawal', sans-serif; color: var(--primary); margin-bottom: 12px; font-size: 1.1rem;">📖 قراءة المنشورات (عدد المرّات وأوّل قراءة)</h3>
     `;
 
     if (readEntries.length === 0) {
-        html += `<p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">لا توجد بيانات قراءة مسجلة لهذا الفلتر بعد.</p>`;
+        html += `<p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">لا توجد بيانات قراءة مسجّلة لهذا الفلتر بعدُ.</p>`;
     } else {
         visibleReads.forEach(item => {
             html += `
@@ -799,8 +871,8 @@ function renderAnalyticsDashboard() {
                         <span style="color: var(--primary); font-weight: 700;">👁️ ${toArabicNumbers(item.count)} قراءة</span>
                     </div>
                     <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 14px;">
-                        <span>أول قراءة (HUR): <strong style="color: #e2e8f0;">${toArabicNumbers(item.firstHur)}</strong></span>
-                        <span>أول قراءة (FiDAA): <strong style="color: #e2e8f0;">${toArabicNumbers(item.firstFidaa)}</strong></span>
+                        <span>أوّل قراءة (HUR): <strong style="color: #e2e8f0;">${toArabicNumbers(item.firstHur)}</strong></span>
+                        <span>أوّل قراءة (FiDAA): <strong style="color: #e2e8f0;">${toArabicNumbers(item.firstFidaa)}</strong></span>
                     </div>
                 </div>
             `;
@@ -810,28 +882,28 @@ function renderAnalyticsDashboard() {
             html += `
                 <div style="text-align: center; margin: 12px 0 24px;">
                     <button type="button" class="btn-analytics-more" onclick="showMoreAnalyticsReads()">
-                        عرض المزيد (${toArabicNumbers(remainingReads)} متبقي) ▼
+                        عرض المزيد (${toArabicNumbers(remainingReads)} متبقٍّ) ▼
                     </button>
                 </div>
             `;
         }
     }
 
-    html += `<h3 style="font-family: 'Tajawal', sans-serif; color: var(--primary); margin: 24px 0 12px; font-size: 1.1rem;">🕵️ سجل الدخول والبيانات والأجهزة</h3>`;
+    html += `<h3 style="font-family: 'Tajawal', sans-serif; color: var(--primary); margin: 24px 0 12px; font-size: 1.1rem;">🕵️ سجلّ الدّخول والبيانات والأجهزة</h3>`;
 
     if (loginEntries.length === 0) {
-        html += `<p style="color: var(--text-muted); font-size: 0.9rem;">لا توجد عمليات دخول مسجلة حتى الآن.</p>`;
+        html += `<p style="color: var(--text-muted); font-size: 0.9rem;">لا توجد عمليّات دخول مسجّلة حتّى الآن.</p>`;
     } else {
         visibleLogins.forEach(log => {
             const badgeColor = log.identity === 'HUR' ? 'var(--primary)' : 'var(--success)';
             html += `
                 <div class="manage-item" style="flex-direction: column; align-items: stretch; gap: 6px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                        <span style="font-weight: 800; color: ${badgeColor};">🔑 الهوية: ${log.identity}</span>
+                        <span style="font-weight: 800; color: ${badgeColor};">🔑 الهويّة: ${log.identity}</span>
                         <span style="font-size: 0.8rem; color: var(--text-muted);">🕒 ${toArabicNumbers(log.timestamp)} | دخول اليوم: ${toArabicNumbers(log.dailyLoginCount || 1)}</span>
                     </div>
                     <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.6;">
-                        <div>🌐 المتصفح: <strong>${log.browser || '—'}</strong> | 💻 الجهاز والنظام: <strong>${log.device || '—'} / ${log.os || '—'}</strong></div>
+                        <div>🌐 المتصفّح: <strong>${log.browser || '—'}</strong> | 💻 الجهاز والنّظام: <strong>${log.device || '—'} / ${log.os || '—'}</strong></div>
                         <div>📍 العنوان والموقع: <strong>IP: ${log.ip || '—'}</strong> — <span>${log.location || '—'}</span></div>
                     </div>
                 </div>
@@ -842,7 +914,7 @@ function renderAnalyticsDashboard() {
             html += `
                 <div style="text-align: center; margin: 12px 0 16px;">
                     <button type="button" class="btn-analytics-more" onclick="showMoreAnalyticsLogins()">
-                        عرض المزيد (${toArabicNumbers(remainingLogins)} متبقي) ▼
+                        عرض المزيد (${toArabicNumbers(remainingLogins)} متبقٍّ) ▼
                     </button>
                 </div>
             `;
@@ -931,7 +1003,7 @@ async function verifyPass() {
             setTimeout(() => {
                 const overlay = document.createElement('div');
                 overlay.className = 'welcome-overlay';
-                overlay.innerHTML = `<div class="welcome-text">أَهْلاً وَمَرحَبًا.. أَيُّهَا الكَائِنُ الأَزرَق🩵</div>`;
+                overlay.innerHTML = `<div class="welcome-text">أَهْلًا وَمَرْحَبًا.. أَيُّهَا الكَائِنُ الأَزْرَق🩵</div>`;
                 document.body.appendChild(overlay);
 
                 setTimeout(() => {
@@ -954,7 +1026,7 @@ async function verifyPass() {
         } else {
             passInput.classList.remove('input-success-glow');
             passInput.classList.add('input-error-anim');
-            errEl.innerText = "عُذرًا أنت لا تملك حق الوصول للبيت الأزرق!";
+            errEl.innerText = "عُذرًا، لا تملك حقّ الوصول إلى البيت الأزرق!";
             errEl.style.display = 'block';
             setTimeout(() => passInput.classList.remove('input-error-anim'), 500);
         }
@@ -1044,19 +1116,17 @@ function toggleRepliesSection(index) {
 
     if (box.style.display === 'block') {
         box.style.display = 'none';
-        btn.innerText = `💬 عرض الردود والمكاتبات (${toArabicNumbers(postReplies.length)})`;
+        btn.innerText = `💬 عرض الرّدود والمكاتبات (${toArabicNumbers(postReplies.length)})`;
     } else {
         box.style.display = 'block';
-        btn.innerText = `🔽 إخفاء الردود`;
+        btn.innerText = `🔽 إخفاء الرّدود`;
         
         const container = document.getElementById(`replies-list-container-${index}`);
         if (container) {
             let html = '';
             if (postReplies.length > 0) {
                 postReplies.forEach((rep, repIdx) => {
-                    const tempRepDiv = document.createElement('div');
-                    tempRepDiv.innerHTML = rep.text || '';
-                    const repLen = (tempRepDiv.textContent || tempRepDiv.innerText || '').trim().length;
+                    const repLen = extractPlainTextFromHtml(rep.text || '').trim().length;
                     const isRepTrunc = repLen > 150 && currentPostId === null;
 
                     html += `
@@ -1065,12 +1135,12 @@ function toggleRepliesSection(index) {
                             <div class="reply-text ${isRepTrunc ? 'truncated' : ''}" id="reply-text-${index}-${repIdx}">${rep.text}</div>
                             <div class="reply-actions-row">
                                 <button class="btn-reply-read-more" id="reply-read-btn-${index}-${repIdx}" onclick="toggleReplyReadMore(${index}, ${repIdx})" ${isRepTrunc ? '' : 'style="display:none;"'}>عرض المزيد ▼</button>
-                                <button type="button" class="btn-copy-text" onclick="copyReplyText(${index}, ${repIdx})"><span>📋</span> نسخ النص</button>
+                                <button type="button" class="btn-copy-text" onclick="copyReplyText(${index}, ${repIdx})"><span>📋</span> نسخ النّصّ</button>
                             </div>
                         </div>`;
                 });
             } else {
-                html = `<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:10px;">لا توجد ردود حتى الآن.</p>`;
+                html = `<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:10px;">لا توجد ردود حتّى الآن.</p>`;
             }
             container.innerHTML = html;
         }
@@ -1099,7 +1169,7 @@ function copyDeepLink(tab, folder, id) {
     const safeFolder = folder ? encodeURIComponent(folder) : 'all';
     const url = window.location.origin + window.location.pathname + `#/${tab}/${safeFolder}/${id}`;
     navigator.clipboard.writeText(url);
-    alert("تم نسخ رابط المنشور بنجاح! 📋✨");
+    alert("تمّ نسخ رابط المنشور بنجاح! 📋✨");
 }
 
 function getTabName(type) {
@@ -1139,7 +1209,7 @@ function buildSubfolders() {
     }
     
     bar.style.display = 'flex';
-    bar.innerHTML += `<div class="folder-chip ${currentFolderFilter === 'all' ? 'active' : ''}" onclick="filterFolder('all')">الكل</div>`;
+    bar.innerHTML += `<div class="folder-chip ${currentFolderFilter === 'all' ? 'active' : ''}" onclick="filterFolder('all')">الكلّ</div>`;
     folders.forEach(f => {
         bar.innerHTML += `<div class="folder-chip ${currentFolderFilter === f ? 'active' : ''}" onclick="filterFolder('${f}')">📂 ${f}</div>`;
     });
@@ -1173,7 +1243,7 @@ function renderHomeTimeline() {
     checkScrollNavVisibility(timelinePosts.length);
 
     if(timelinePosts.length === 0) {
-        feed.innerHTML = `<p class="empty-msg">لا توجد أي منشورات أو أحداث حتى الآن.</p>`;
+        feed.innerHTML = `<p class="empty-msg">لا توجد أيّ منشورات أو أحداث حتّى الآن.</p>`;
         return;
     }
 
@@ -1186,20 +1256,18 @@ function renderHomeTimeline() {
         const folderSafe = post.folder || 'all';
 
         let typeIcon = '🖋️';
-        let previewText = 'محتوى نصي...';
+        let previewText = 'محتوى نصّيّ...';
 
         if (post.image) {
             const lowerUrl = post.image.toLowerCase();
-            if (lowerUrl.includes('.pdf') || lowerUrl.endsWith('.pdf')) { typeIcon = '📄'; previewText = 'ملف PDF'; }
-            else if (lowerUrl.match(/\.(mp3|wav|ogg|m4a|aac|flac)/)) { typeIcon = '🎧'; previewText = 'مقطع صوتي'; }
-            else if (lowerUrl.match(/\.(mp4|mov|webm|ogg|m4v|avi|mkv)/)) { typeIcon = '🎬'; previewText = 'ملف فيديو'; }
-            else { typeIcon = '🖼️'; previewText = 'مرفق مرئي (صورة)'; }
+            if (lowerUrl.includes('.pdf') || lowerUrl.endsWith('.pdf')) { typeIcon = '📄'; previewText = 'ملفّ PDF'; }
+            else if (lowerUrl.match(/\.(mp3|wav|ogg|m4a|aac|flac)/)) { typeIcon = '🎧'; previewText = 'مقطع صوتيّ'; }
+            else if (lowerUrl.match(/\.(mp4|mov|webm|ogg|m4v|avi|mkv)/)) { typeIcon = '🎬'; previewText = 'ملفّ فيديو'; }
+            else { typeIcon = '🖼️'; previewText = 'مرفق مرئيّ (صورة)'; }
         }
 
         if (post.content && post.content.trim() !== '') {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = post.content;
-            const plainText = tempDiv.textContent || tempDiv.innerText || '';
+            const plainText = extractPlainTextFromHtml(post.content);
             if (plainText.trim() !== '') {
                 previewText = plainText.substring(0, 80) + '...';
                 typeIcon = '🖋️'; 
@@ -1259,7 +1327,7 @@ function renderPosts() {
     checkScrollNavVisibility(filtered.length);
 
     if(filtered.length === 0) {
-        feed.innerHTML = `<p class="empty-msg">لا توجد منشورات في هذا القسم حالياً.</p>`;
+        feed.innerHTML = `<p class="empty-msg">لا توجد منشورات في هذا القسم حاليًّا.</p>`;
         return;
     }
 
@@ -1299,7 +1367,7 @@ function renderPosts() {
         const tabId = post.type || 'home';
         const isUpdatesTab = (post.type === 'updates');
 
-        const plainSnippet = post.content ? post.content.replace(/<[^>]*>/g, '').trim().substring(0, 45) : `منشور #${post.realIndex}`;
+        const plainSnippet = post.content ? extractPlainTextFromHtml(post.content).trim().substring(0, 45) : `منشور #${post.realIndex}`;
         trackPostReadStealth(post.realIndex, plainSnippet || `منشور #${post.realIndex}`);
         
         let html = `
@@ -1323,7 +1391,7 @@ function renderPosts() {
                             <iframe src="${mediaUrl}#view=FitH" width="100%" height="100%" style="border: none;"></iframe>
                         </div>
                         <div style="margin-bottom: 15px; text-align: left;">
-                            <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.9rem; text-decoration: underline;">📄 فتح ملف الـ PDF في نافذة مستقلة أو تحميله</a>
+                            <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.9rem; text-decoration: underline;">📄 فتح ملفّ الـ PDF في نافذة مستقلّة أو تحميله</a>
                         </div>
                     `;
                 } else if(lowerUrl.match(/\.(mp3|wav|ogg|m4a|aac|flac)/) || lowerUrl.includes('.mp3?') || lowerUrl.includes('.m4a?')) {
@@ -1331,10 +1399,10 @@ function renderPosts() {
                         <div style="margin-bottom: 15px; background: rgba(2, 6, 23, 0.6); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
                             <audio controls style="width: 100%;">
                                 <source src="${mediaUrl}">
-                                متصفحك لا يدعم مشغل الصوت.
+                                متصفّحك لا يدعم مشغّل الصّوت.
                             </audio>
                             <div style="margin-top: 8px; text-align: left;">
-                                <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.85rem; text-decoration: underline;">🎧 تحميل أو فتح الملف الصوتي</a>
+                                <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.85rem; text-decoration: underline;">🎧 تحميل أو فتح الملفّ الصّوتيّ</a>
                             </div>
                         </div>
                     `;
@@ -1343,10 +1411,10 @@ function renderPosts() {
                         <div style="margin-bottom: 15px; background: rgba(2, 6, 23, 0.6); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
                             <video controls playsinline style="width: 100%; border-radius: 8px; max-height: 450px;">
                                 <source src="${mediaUrl}">
-                                متصفحك لا يدعم مشغل الفيديو.
+                                متصفّحك لا يدعم مشغّل الفيديو.
                             </video>
                             <div style="margin-top: 8px; text-align: left;">
-                                <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.85rem; text-decoration: underline;">🎬 تحميل أو فتح ملف الفيديو</a>
+                                <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.85rem; text-decoration: underline;">🎬 تحميل أو فتح ملفّ الفيديو</a>
                             </div>
                         </div>
                     `;
@@ -1384,9 +1452,7 @@ function renderPosts() {
 
         let hasPostCopyableText = false;
         if(post.content) {
-            const tempPostDiv = document.createElement('div');
-            tempPostDiv.innerHTML = post.content;
-            const plainStr = (tempPostDiv.textContent || tempPostDiv.innerText || '').trim();
+            const plainStr = extractPlainTextFromHtml(post.content).trim();
             const plainLen = plainStr.length;
             hasPostCopyableText = plainLen > 0;
             const isTruncated = plainLen > 250 && currentPostId === null;
@@ -1404,7 +1470,7 @@ function renderPosts() {
                 </button>
                 ${hasPostCopyableText ? `
                 <button type="button" class="btn-copy-text" onclick="copyPostText(${post.realIndex})">
-                    <span>📋</span> نسخ النص
+                    <span>📋</span> نسخ النّصّ
                 </button>` : ''}
             </div>
         `;
@@ -1416,7 +1482,7 @@ function renderPosts() {
             html += `
                 <div class="replies-section">
                     <button class="btn-reply-toggle" id="replies-toggle-btn-${post.realIndex}" onclick="toggleRepliesSection(${post.realIndex})">
-                        💬 عرض الردود والمكاتبات <span id="replies-count-${post.realIndex}">(${toArabicNumbers(repliesCount)})</span>
+                        💬 عرض الرّدود والمكاتبات <span id="replies-count-${post.realIndex}">(${toArabicNumbers(repliesCount)})</span>
                     </button>
                     <div id="replies-box-${post.realIndex}" style="display: none; margin-top: 15px;">
                         <div id="replies-list-container-${post.realIndex}"></div>
@@ -1425,7 +1491,7 @@ function renderPosts() {
             `;
 
             html += `
-                <button class="btn-reply-toggle" onclick="toggleReplyForm(${post.realIndex})" style="margin-top:10px;">✍️ كتابة مكتوب أو رد</button>
+                <button class="btn-reply-toggle" onclick="toggleReplyForm(${post.realIndex})" style="margin-top:10px;">✍️ كتابة مكتوب أو ردّ</button>
                 <div class="reply-form-box" id="reply-form-${post.realIndex}">
                     <input type="text" id="reply-author-${post.realIndex}" placeholder="اسمك الكريم..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
                     
@@ -1445,7 +1511,7 @@ function renderPosts() {
         feed.innerHTML += `
             <div style="text-align: center; margin: 30px 0;">
                 <button onclick="loadMorePosts()" style="background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #070b19; padding: 14px 28px; border-radius: 16px; font-weight: 700; font-family: 'Tajawal', sans-serif; font-size: 1.05rem; box-shadow: 0 5px 20px rgba(0, 210, 255, 0.3); cursor: pointer; width: auto; display: inline-flex; align-items: center; gap: 10px;">
-                    <span>📥</span> إظهار المزيد من المنشورات (${toArabicNumbers(reversedFiltered.length - visiblePostsCount)} متبقي)
+                    <span>📥</span> إظهار المزيد من المنشورات (${toArabicNumbers(reversedFiltered.length - visiblePostsCount)} متبقٍّ)
                 </button>
             </div>
         `;
@@ -1462,7 +1528,7 @@ function renderFidaaTabContent(feed) {
             </button>
             
             <div id="fidaa-form-box" style="display: none; margin-top: 20px; background: var(--surface-glass); border: 1px solid var(--border); padding: 25px; border-radius: 16px; text-align: right; backdrop-filter: blur(12px);">
-                <p style="color: var(--primary); font-weight: 700; margin-bottom: 12px; font-size: 0.95rem;">اكتب مكتوبك أو منشورك بكل حرية:</p>
+                <p style="color: var(--primary); font-weight: 700; margin-bottom: 12px; font-size: 0.95rem;">اكتب مكتوبك أو منشورك بكلّ حرّيّة:</p>
                 
                 <div class="editor-container" style="margin-bottom: 15px;">
                     <div id="fidaa-editor"></div>
@@ -1489,7 +1555,6 @@ function renderFidaaTabContent(feed) {
         });
     });
 
-    // منشورات "م.الفِدَاء" من الشيت الثاني الجديد، وردودها مخزنة في الشيت الأول القديم تحت threadIndex = 200000 + fIdx
     fidaaBoardPosts.slice().reverse().forEach((fPost, fIdx) => {
         const fidaaThreadId = 200000 + fIdx;
         combinedFeedItems.push({
@@ -1503,7 +1568,7 @@ function renderFidaaTabContent(feed) {
     });
 
     if (combinedFeedItems.length === 0) {
-        html += `<p class="empty-msg">لا توجد أي مكتوبات أو منشورات في هذا القسم حتى الآن.</p>`;
+        html += `<p class="empty-msg">لا توجد أيّ مكتوبات أو منشورات في هذا القسم حتّى الآن.</p>`;
     } else {
         combinedFeedItems.forEach((item) => {
             const tIdx = item.threadIndex;
@@ -1525,18 +1590,18 @@ function renderFidaaTabContent(feed) {
                             </button>
                             ${hasText ? `
                             <button type="button" class="btn-copy-text" onclick="copyPostText(${item.realIndex})">
-                                <span>📋</span> نسخ النص
+                                <span>📋</span> نسخ النّصّ
                             </button>` : ''}
                         </div>
                         <div class="replies-section">
                             <button class="btn-reply-toggle" id="replies-toggle-btn-${tIdx}" onclick="toggleRepliesSection(${tIdx})">
-                                💬 عرض الردود والمكاتبات <span id="replies-count-${tIdx}">(${toArabicNumbers(repliesCount)})</span>
+                                💬 عرض الرّدود والمكاتبات <span id="replies-count-${tIdx}">(${toArabicNumbers(repliesCount)})</span>
                             </button>
                             <div id="replies-box-${tIdx}" style="display: none; margin-top: 15px;">
                                 <div id="replies-list-container-${tIdx}"></div>
                             </div>
                         </div>
-                        <button class="btn-reply-toggle" onclick="toggleReplyForm(${tIdx})" style="margin-top:10px;">✍️ كتابة مكتوب أو رد</button>
+                        <button class="btn-reply-toggle" onclick="toggleReplyForm(${tIdx})" style="margin-top:10px;">✍️ كتابة مكتوب أو ردّ</button>
                         <div class="reply-form-box" id="reply-form-${tIdx}">
                             <input type="text" id="reply-author-${tIdx}" placeholder="اسمك الكريم..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
                             <div class="editor-container reply-editor-container">
@@ -1557,18 +1622,18 @@ function renderFidaaTabContent(feed) {
                         ${hasText ? `
                         <div class="post-footer-actions">
                             <button type="button" class="btn-copy-text" onclick="copyFidaaBoardPostText(${item.fidaaReversedIdx})">
-                                <span>📋</span> نسخ النص
+                                <span>📋</span> نسخ النّصّ
                             </button>
                         </div>` : ''}
                         <div class="replies-section">
                             <button class="btn-reply-toggle" id="replies-toggle-btn-${tIdx}" onclick="toggleRepliesSection(${tIdx})">
-                                💬 عرض الردود والمكاتبات <span id="replies-count-${tIdx}">(${toArabicNumbers(repliesCount)})</span>
+                                💬 عرض الرّدود والمكاتبات <span id="replies-count-${tIdx}">(${toArabicNumbers(repliesCount)})</span>
                             </button>
                             <div id="replies-box-${tIdx}" style="display: none; margin-top: 15px;">
                                 <div id="replies-list-container-${tIdx}"></div>
                             </div>
                         </div>
-                        <button class="btn-reply-toggle" onclick="toggleReplyForm(${tIdx})" style="margin-top:10px;">✍️ كتابة مكتوب أو رد</button>
+                        <button class="btn-reply-toggle" onclick="toggleReplyForm(${tIdx})" style="margin-top:10px;">✍️ كتابة مكتوب أو ردّ</button>
                         <div class="reply-form-box" id="reply-form-${tIdx}">
                             <input type="text" id="reply-author-${tIdx}" placeholder="اسمك الكريم..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
                             <div class="editor-container reply-editor-container">
@@ -1621,19 +1686,19 @@ async function submitFidaaPost() {
     const contentPlain = fidaaEditor ? fidaaEditor.getText().trim() : '';
 
     if (contentPlain.length === 0) {
-        alert("حبيبي، يرجى كتابة محتوى المنشور أو المكتوب!");
+        alert("حبيبي، يُرجى كتابة محتوى المنشور أو المكتوب!");
         return;
     }
 
     if (!FIDAA_POSTS_WEB_APP_URL || FIDAA_POSTS_WEB_APP_URL.includes("PUT_YOUR_FIDAA_POSTS_WEB_APP_URL_HERE")) {
-        alert("يرجى وضع رابط الشيت الثاني (منشورات م.الفِدَاء) في FIDAA_POSTS_WEB_APP_URL أولاً!");
+        alert("يُرجى وضع رابط الشّيت الثّاني في FIDAA_POSTS_WEB_APP_URL أوّلًا!");
         return;
     }
 
     const submitBtn = document.getElementById('fidaa-submit-btn');
     const statusMsg = document.getElementById('fidaa-status-msg');
 
-    submitBtn.innerText = "جاري النشر...";
+    submitBtn.innerText = "جاري النّشر...";
     submitBtn.disabled = true;
 
     const formattedDate = getFormattedTimestamp();
@@ -1641,7 +1706,7 @@ async function submitFidaaPost() {
     try {
         const payload = {
             recordType: "fidaa_post",
-            author: "مكتوب حر",
+            author: "مكتوب حرّ",
             message: contentHTML,
             date: formattedDate
         };
@@ -1660,7 +1725,7 @@ async function submitFidaaPost() {
 
         statusMsg.style.display = "block";
         statusMsg.style.color = "var(--success)";
-        statusMsg.innerText = "✨ تم النشر بنجاح";
+        statusMsg.innerText = "✨ تمّ النّشر بنجاح";
 
         if (fidaaEditor) fidaaEditor.root.innerHTML = '';
 
@@ -1675,7 +1740,7 @@ async function submitFidaaPost() {
     } catch(e) {
         statusMsg.style.display = "block";
         statusMsg.style.color = "var(--error)";
-        statusMsg.innerText = "❌ حدثت مشكلة في الاتصال أثناء النشر.";
+        statusMsg.innerText = "❌ حدثت مشكلة في الاتّصال أثناء النّشر.";
     } finally {
         submitBtn.innerText = "نشر";
         submitBtn.disabled = false;
@@ -1689,7 +1754,7 @@ function toggleReadMore(index) {
 
     if(bodyEl.classList.contains('truncated')) {
         bodyEl.classList.remove('truncated');
-        btnEl.innerText = "إخفاء التفاصيل ▲";
+        btnEl.innerText = "إخفاء التّفاصيل ▲";
     } else {
         bodyEl.classList.add('truncated');
         btnEl.innerText = "عرض المزيد ▼";
@@ -1703,7 +1768,7 @@ function toggleReplyReadMore(postIndex, repIdx) {
 
     if(textEl.classList.contains('truncated')) {
         textEl.classList.remove('truncated');
-        btnEl.innerText = "إخفاء التفاصيل ▲";
+        btnEl.innerText = "إخفاء التّفاصيل ▲";
     } else {
         textEl.classList.add('truncated');
         btnEl.innerText = "عرض المزيد ▼";
@@ -1724,7 +1789,7 @@ function toggleReplyForm(index) {
             setTimeout(() => {
                 replyEditors[index] = new Quill(`#reply-editor-${index}`, {
                     theme: 'snow',
-                    placeholder: 'اكتب مكتوبك هنا ونسقه براحتك...',
+                    placeholder: 'اكتب مكتوبك هنا ونسّقه براحتك...',
                     modules: {
                         toolbar: [
                             ['bold', 'italic', 'underline'],
@@ -1745,7 +1810,7 @@ async function submitPublicReply(index) {
     const textPlain = replyEditors[index] ? replyEditors[index].getText().trim() : '';
 
     if(!author || textPlain.length === 0) {
-        alert("حبيبي، يرجى كتابة الاسم والمحتوى!");
+        alert("حبيبي، يُرجى كتابة الاسم والمحتوى!");
         return;
     }
 
@@ -1772,10 +1837,10 @@ async function submitPublicReply(index) {
         sendStealthActivity({
             eventType: "reply_submit",
             postIndex: index,
-            postTitle: `رد على #${index}`
+            postTitle: `ردّ على #${index}`
         });
         
-        alert("تم إرسال مكتوبك بنجاح!");
+        alert("تمّ إرسال مكتوبك بنجاح!");
         if(replyEditors[index]) replyEditors[index].root.innerHTML = '';
         document.getElementById(`reply-author-${index}`).value = '';
         toggleReplyForm(index);
@@ -1786,7 +1851,7 @@ async function submitPublicReply(index) {
             toggleRepliesSection(index);
         }
     } catch(e) {
-        alert("حدثت مشكلة في الاتصال.");
+        alert("حدثت مشكلة في الاتّصال.");
     } finally {
         btn.innerText = "إرسال المكتوب";
         btn.disabled = false;
@@ -1829,12 +1894,12 @@ async function uploadDirectAsset(folderName) {
     const statusMsg = document.getElementById('upload-status-msg');
 
     if (!token) {
-        alert('يرجى إدخال GitHub Token في الحقل المخصص أولاً!');
+        alert('يُرجى إدخال GitHub Token في الحقل المخصّص أوّلًا!');
         return;
     }
 
     if (!fileInput || fileInput.files.length === 0) {
-        alert('الرجاء اختيار ملف، صورة أو فيديو من جهازك أولاً!');
+        alert('الرّجاء اختيار ملفّ أو صورة أو فيديو من جهازك أوّلًا!');
         return;
     }
 
@@ -1842,7 +1907,7 @@ async function uploadDirectAsset(folderName) {
     const reader = new FileReader();
     
     statusMsg.style.color = "var(--warning)";
-    statusMsg.innerText = "جاري رفع الملف إلى GitHub...";
+    statusMsg.innerText = "جاري رفع الملفّ إلى GitHub...";
 
     reader.onload = async function() {
         try {
@@ -1873,15 +1938,15 @@ async function uploadDirectAsset(folderName) {
                 const currentVal = document.getElementById('post-image-url').value.trim();
                 document.getElementById('post-image-url').value = currentVal ? currentVal + ', ' + rawUrl : rawUrl;
                 statusMsg.style.color = "var(--success)";
-                statusMsg.innerText = "✅ تم رفع الملف بنجاح وإضافته للرابط!";
+                statusMsg.innerText = "✅ تمّ رفع الملفّ بنجاح وإضافته إلى الرّابط!";
                 fileInput.value = '';
             } else {
                 statusMsg.style.color = "var(--error)";
-                statusMsg.innerText = 'فشل الرفع: ' + (data.message || 'خطأ غير معروف');
+                statusMsg.innerText = 'فشل الرّفع: ' + (data.message || 'خطأ غير معروف');
             }
         } catch (error) {
             statusMsg.style.color = "var(--error)";
-            statusMsg.innerText = 'حدث خطأ في الاتصال أثناء الرفع.';
+            statusMsg.innerText = 'حدث خطأ في الاتّصال أثناء الرّفع.';
         }
     };
     reader.readAsDataURL(file);
@@ -1918,9 +1983,9 @@ function renderAdminList() {
     }
 
     allPostsData.map((post, index) => ({ ...post, realIndex: index })).slice().reverse().forEach(item => {
-        const snippet = item.content ? item.content.replace(/<[^>]*>/g, '').substring(0, 50) + '...' : '[ملف / صورة / فيديو / صوت]';
+        const snippet = item.content ? extractPlainTextFromHtml(item.content).substring(0, 50) + '...' : '[ملفّ / صورة / فيديو / صوت]';
         const tLabel = getTabName(item.type || 'home');
-        const fLabel = item.folder ? ` [فولدر: ${item.folder}]` : '';
+        const fLabel = item.folder ? ` [مجلّد: ${item.folder}]` : '';
         
         let scheduleBadge = '';
         if (item.scheduledTime) {
@@ -1963,7 +2028,7 @@ function prepareEdit(index) {
     document.getElementById('post-scheduled-time').value = post.scheduledTime || '';
     
     const pubBtn = document.getElementById('publish-btn');
-    pubBtn.innerText = "💾 حفظ التعديلات";
+    pubBtn.innerText = "💾 حفظ التّعديلات";
     document.getElementById('cancel-edit-btn').style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1974,7 +2039,7 @@ function cancelEdit() {
     if(quillAdmin) quillAdmin.root.innerHTML = '';
     document.getElementById('post-image-url').value = '';
     document.getElementById('post-scheduled-time').value = '';
-    document.getElementById('publish-btn').innerText = "🚀 نشر أو جدول المحتوى";
+    document.getElementById('publish-btn').innerText = "🚀 نشر أو جدولة المحتوى";
     document.getElementById('cancel-edit-btn').style.display = 'none';
 }
 
@@ -1995,19 +2060,19 @@ async function saveOrUpdatePost() {
 
     if(!token) {
         feedback.style.color = "var(--error)";
-        feedback.innerText = "الرجاء إدخال الـ GitHub Token!";
+        feedback.innerText = "الرّجاء إدخال الـ GitHub Token!";
         return;
     }
 
     if(isContentEmpty && !image) {
         feedback.style.color = "var(--error)";
-        feedback.innerText = "أدخل نصاً أو رابط صورة/ملف على الأقل!";
+        feedback.innerText = "أدخل نصًّا أو رابط صورة/ملفّ على الأقلّ!";
         return;
     }
 
     localStorage.setItem('hur_gh_token', token);
     btn.disabled = true;
-    btn.innerText = "جاري التحديث في المستودع...";
+    btn.innerText = "جاري التّحديث في المستودع...";
     feedback.innerText = "";
 
     const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/posts.json`;
@@ -2069,10 +2134,10 @@ async function saveOrUpdatePost() {
             body: JSON.stringify({ message: commitMsg, content: encoded, sha: sha })
         });
 
-        if(!putRes.ok) throw new Error("فشل حفظ التحديث في المستودع.");
+        if(!putRes.ok) throw new Error("فشل حفظ التّحديث في المستودع.");
 
         feedback.style.color = "var(--success)";
-        feedback.innerText = editIndex >= 0 ? "✅ تم تحديث المنشور بنجاح!" : (scheduledTime ? "⏳ تم جدولـة المنشور بنجاح!" : "✅ تم نشر المحتوى بنجاح!");
+        feedback.innerText = editIndex >= 0 ? "✅ تمّ تحديث المنشور بنجاح!" : (scheduledTime ? "⏳ تمّت جدولة المنشور بنجاح!" : "✅ تمّ نشر المحتوى بنجاح!");
         
         cancelEdit();
         fetchPostsForAdmin();
@@ -2083,19 +2148,19 @@ async function saveOrUpdatePost() {
     } finally {
         btn.disabled = false;
         if(document.getElementById('edit-index').value == "-1") {
-            btn.innerText = "🚀 نشر أو جدول المحتوى";
+            btn.innerText = "🚀 نشر أو جدولة المحتوى";
         }
     }
 }
 
 async function deletePost(index) {
-    if(!confirm("هل أنت متأكد من حذف هذا المنشور نهائياً؟")) return;
+    if(!confirm("هل أنت متأكّد من حذف هذا المنشور نهائيًّا؟")) return;
 
     const token = document.getElementById('gh-token').value.trim();
     const feedback = document.getElementById('admin-feedback');
 
     if(!token) {
-        alert("الرجاء إدخال الـ GitHub Token أولاً!");
+        alert("الرّجاء إدخال الـ GitHub Token أوّلًا!");
         return;
     }
 
@@ -2103,7 +2168,7 @@ async function deletePost(index) {
 
     try {
         const getRes = await fetch(apiUrl, { headers: { 'Authorization': `token ${token}` } });
-        if(!getRes.ok) throw new Error("فشل الاتصال بـ GitHub.");
+        if(!getRes.ok) throw new Error("فشل الاتّصال بـ GitHub.");
         
         let fileData = await getRes.json();
         let existing = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(fileData.content), c => c.charCodeAt(0))));
@@ -2123,7 +2188,7 @@ async function deletePost(index) {
         if(!putRes.ok) throw new Error("فشل الحذف من المستودع.");
 
         feedback.style.color = "var(--success)";
-        feedback.innerText = "🗑️ تم حذف المنشور بنجاح!";
+        feedback.innerText = "🗑️ تمّ حذف المنشور بنجاح!";
         fetchPostsForAdmin();
 
     } catch(err) {
