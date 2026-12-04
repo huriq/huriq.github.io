@@ -468,5 +468,14 @@
     "scheduledTime": null,
     "date": "04/12/2026 12:36:14 AM",
     "replies": []
+  },
+  {
+    "type": "updates",
+    "folder": "",
+    "content": "<p class=\"ql-direction-rtl\">تحديث v1.6.11</p><p class=\"ql-direction-rtl\"><br></p><p class=\"ql-direction-rtl\">إضافات وتحسينات:</p><p class=\"ql-direction-rtl\"><br></p><p class=\"ql-direction-rtl\">• تمت إضافة زر \"نسخ\" لنسخ نص المنشور أو الرد كُلّه بضغطة وحدة؛ يعني بعد مَيحتاج نحدد أو نظلل النص من البداية للنهاية وننسخه بشكل يدوي :)</p><p class=\"ql-direction-rtl\"><br></p><p class=\"ql-direction-rtl\">• تم تغيير نوع خط الردود إلّي بأسفل المنشورات وتكبير حجمه..</p><p class=\"ql-direction-rtl\"><br></p><p class=\"ql-direction-rtl\">• تم تعديل وتنقيح لغة العرض والكود..</p><p class=\"ql-direction-rtl\"><br></p><p class=\"ql-direction-rtl\">• إصلاحات وتحسينات أُخرى خاصة بلوحة التحكم..</p><p><br></p>",
+    "image": "",
+    "scheduledTime": "2026-12-05T03:03",
+    "date": "05/12/2026 03:03:00 AM",
+    "replies": []
   }
 ]
