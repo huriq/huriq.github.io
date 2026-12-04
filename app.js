@@ -1493,7 +1493,7 @@ function renderPosts() {
             html += `
                 <button class="btn-reply-toggle" onclick="toggleReplyForm(${post.realIndex})" style="margin-top:10px;">✍️ كتابة مكتوب أو ردّ</button>
                 <div class="reply-form-box" id="reply-form-${post.realIndex}">
-                    <input type="text" id="reply-author-${post.realIndex}" placeholder="اسمك الكريم..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
+                    <input type="text" id="reply-author-${post.realIndex}" placeholder="اسمك الجميل..." style="margin-bottom:10px; padding:10px; font-size:0.9rem;">
                     
                     <div class="editor-container reply-editor-container">
                         <div id="reply-editor-${post.realIndex}"></div>
@@ -1528,7 +1528,7 @@ function renderFidaaTabContent(feed) {
             </button>
             
             <div id="fidaa-form-box" style="display: none; margin-top: 20px; background: var(--surface-glass); border: 1px solid var(--border); padding: 25px; border-radius: 16px; text-align: right; backdrop-filter: blur(12px);">
-                <p style="color: var(--primary); font-weight: 700; margin-bottom: 12px; font-size: 0.95rem;">اكتب مكتوبك أو منشورك بكلّ حرّيّة:</p>
+                <p style="color: var(--primary); font-weight: 700; margin-bottom: 12px; font-size: 0.95rem;">اكتب مكتوبك أو منشورك بِكُلّ حرّيّة:</p>
                 
                 <div class="editor-container" style="margin-bottom: 15px;">
                     <div id="fidaa-editor"></div>
