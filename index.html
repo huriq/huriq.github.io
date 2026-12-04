@@ -32,7 +32,7 @@
     <div class="main-wrapper">
         <header>
             <div class="header-top-bar">
-                <span id="live-date">📅 جاري التّحميل...</span>
+                <span id="live-date">📅 جارٍ التّحميل...</span>
                 <span id="live-clock" style="font-weight: 700; letter-spacing: 1px;">⏰ 00:00:00 AM</span>
             </div>
             <div class="brand-logo" onclick="resetToHome()">HUR</div>
@@ -41,7 +41,7 @@
 
         <div class="hash-card" id="hash-login-screen" style="display: none;">
             <h2>🔐 HasH Portal Authentication</h2>
-            <p style="color: var(--text-muted); margin-bottom: 20px;">الرّجاء إدخال رمز المرور للوصول إلى بوّابة الهاش</p>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">يُرجى إدخال رمز المرور للوصول إلى بوّابة الهاش</p>
             <input type="password" id="hash-passcode-input" placeholder="رمز المرور (HasH)..." onkeypress="if(event.key === 'Enter') verifyHashPass()">
             <button onclick="verifyHashPass()">دخول</button>
             <p class="error-text" id="hash-login-error">رمز المرور غير صحيح!</p>
@@ -60,7 +60,7 @@
 
         <div class="auth-card" id="login-screen">
             <h2>🔒 Restricted Access</h2>
-            <p style="color: var(--text-muted); margin-bottom: 20px;">الرّجاء إدخال رمز المرور للمتابعة</p>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">يُرجى إدخال رمز المرور للمتابعة</p>
             <input type="password" id="passcode-input" placeholder="رمز المرور..." onkeypress="if(event.key === 'Enter') verifyPass()">
             <button onclick="verifyPass()">دخول</button>
             <p class="error-text" id="login-error" style="color: var(--error); font-weight: 700;"></p>
@@ -178,7 +178,7 @@
 
             <div class="back-home-bar" id="back-bar">
                 <button class="btn-3d-back" onclick="resetToHome()">
-                    <span>↩ العودة إلى الرّئيسيّة</span>
+                    <span>↩ العودة إلى الرَّئيسيّة</span>
                 </button>
             </div>
 
