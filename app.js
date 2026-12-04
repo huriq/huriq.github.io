@@ -11,7 +11,7 @@
 const _securePassHashes = {
     alpha: "7c73b4fafd53d2efb95a092915ce7fe602e5aa2b8ec0ce263d1b0fd066370096", 
     beta:  "90f8e387d7c5e53cf72096776fa3823c4561692b4061de39e1f00ed0642b4851",
-    hurIdentity: "2adfe30b76af871a0e65896689cbe46cf05435c05b12abd670ef53c634312234"
+    HiD: "2adfe30b76af871a0e65896689cbe46cf05435c05b12abd670ef53c634312234"
 };
 
 async function hashString(str) {
@@ -963,7 +963,7 @@ async function verifyPass() {
             isAuthorized = (inputHash === _securePassHashes.beta);
             if (isAuthorized) matchedIdentity = 'HUR';
         } else {
-            if (inputHash === _securePassHashes.hurIdentity) {
+            if (inputHash === _securePassHashes.HiD) {
                 isAuthorized = true;
                 matchedIdentity = 'HUR';
             } else if (inputHash === _securePassHashes.alpha || inputHash === _securePassHashes.beta) {
