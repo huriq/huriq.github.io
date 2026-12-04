@@ -123,6 +123,8 @@ let fidaaBoardPosts = [];
 let repliesMap = {}; 
 let activityLogsData = [];
 let analyticsIdentityFilter = 'ALL';
+let visibleReadsCount = 3;
+let visibleLoginsCount = 3;
 let activeSessionIdentity = sessionStorage.getItem('hur_session_identity') || 'FiDAA';
 let recordedReadKeys = new Set();
 
@@ -147,6 +149,63 @@ if (isHashMode) {
 var quillAdmin;
 let replyEditors = {};
 var fidaaEditor = null;
+
+function extractPlainTextFromHtml(htmlStr) {
+    if (!htmlStr) return '';
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = htmlStr;
+    return (tempDiv.textContent || tempDiv.innerText || '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
+async function copyPlainTextContent(htmlOrText, labelName) {
+    const plainText = extractPlainTextFromHtml(htmlOrText);
+    if (!plainText) {
+        alert("لا يوجد نص قابل للنسخ!");
+        return;
+    }
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(plainText);
+        } else {
+            const textArea = document.createElement('textarea');
+            textArea.value = plainText;
+            textArea.style.position = 'fixed';
+            textArea.style.opacity = '0';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+        }
+        alert(`تم نسخ نص ${labelName || 'المحتوى'} بنجاح! 📋✨`);
+    } catch (_) {
+        alert("تعذر نسخ النص تلقائياً، حاول مرة ثانية.");
+    }
+}
+
+function copyPostText(postIndex) {
+    const post = allPostsData[postIndex];
+    if (!post || !post.content) return;
+    copyPlainTextContent(post.content, 'المنشور');
+}
+
+function copyFidaaBoardPostText(fIdx) {
+    const reversedList = fidaaBoardPosts.slice().reverse();
+    const fPost = reversedList[fIdx];
+    if (!fPost || !fPost.text) return;
+    copyPlainTextContent(fPost.text, 'المكتوب');
+}
+
+function copyReplyText(postIndex, repIdx) {
+    const postReplies = repliesMap[postIndex] || [];
+    const rep = postReplies[repIdx];
+    if (!rep || !rep.text) return;
+    copyPlainTextContent(rep.text, 'الرد');
+}
 
 function verifyHashPass() {
     const val = document.getElementById('hash-passcode-input').value;
@@ -417,9 +476,24 @@ function scrollToBottomPage() {
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 }
 
+function updateAdminScrollNavVisibility() {
+    const navContainer = document.getElementById('scrollNavContainer');
+    const adminPanel = document.getElementById('admin-panel');
+    if (!navContainer) return;
+
+    if (adminPanel && adminPanel.style.display !== 'none') {
+        navContainer.style.display = 'flex';
+    }
+}
+
 function checkScrollNavVisibility(totalCount) {
     const navContainer = document.getElementById('scrollNavContainer');
+    const adminPanel = document.getElementById('admin-panel');
     if (navContainer) {
+        if (adminPanel && adminPanel.style.display !== 'none') {
+            navContainer.style.display = 'flex';
+            return;
+        }
         if (totalCount > 5) {
             navContainer.style.display = 'flex';
         } else {
@@ -549,17 +623,23 @@ function switchAdminTab(tabName) {
         analyticsBtn.classList.add('active');
         contentSec.style.display = 'none';
         analyticsSec.style.display = 'block';
+        visibleReadsCount = 3;
+        visibleLoginsCount = 3;
+        updateAdminScrollNavVisibility();
         loadAnalyticsDashboard();
     } else {
         analyticsBtn.classList.remove('active');
         contentBtn.classList.add('active');
         analyticsSec.style.display = 'none';
         contentSec.style.display = 'block';
+        updateAdminScrollNavVisibility();
     }
 }
 
 function setAnalyticsIdentityFilter(idFilter) {
     analyticsIdentityFilter = idFilter;
+    visibleReadsCount = 3;
+    visibleLoginsCount = 3;
     ['ALL', 'HUR', 'FiDAA'].forEach(key => {
         const el = document.getElementById(`filter-id-${key.toLowerCase()}`);
         if (el) {
@@ -570,10 +650,21 @@ function setAnalyticsIdentityFilter(idFilter) {
     renderAnalyticsDashboard();
 }
 
+function showMoreAnalyticsReads() {
+    visibleReadsCount += 3;
+    renderAnalyticsDashboard();
+}
+
+function showMoreAnalyticsLogins() {
+    visibleLoginsCount += 3;
+    renderAnalyticsDashboard();
+}
+
 async function loadAnalyticsDashboard() {
     const loader = document.getElementById('analytics-loader');
     const container = document.getElementById('analytics-dashboard-content');
     loader.style.display = 'block';
+    updateAdminScrollNavVisibility();
 
     try {
         if (allPostsData.length === 0) {
@@ -603,6 +694,8 @@ function renderAnalyticsDashboard() {
     const container = document.getElementById('analytics-dashboard-content');
     if (!container) return;
 
+    updateAdminScrollNavVisibility();
+
     const filteredLogs = analyticsIdentityFilter === 'ALL'
         ? activityLogsData
         : activityLogsData.filter(item => String(item.identity) === analyticsIdentityFilter);
@@ -615,11 +708,15 @@ function renderAnalyticsDashboard() {
 
     const postReadCounts = {};
     const postFirstReadByIdentity = {};
+    const postLastReadOrder = {};
+    let readSequenceCounter = 0;
 
     filteredLogs.forEach(entry => {
         if (entry.eventType === 'post_read') {
+            readSequenceCounter += 1;
             const pIdx = String(entry.postIndex);
             postReadCounts[pIdx] = (postReadCounts[pIdx] || 0) + 1;
+            postLastReadOrder[pIdx] = readSequenceCounter;
 
             const idKey = `${pIdx}_${entry.identity}`;
             if (!postFirstReadByIdentity[idKey]) {
@@ -633,9 +730,12 @@ function renderAnalyticsDashboard() {
     });
 
     const loginEntries = filteredLogs.filter(i => i.eventType === 'login').slice().reverse();
+
     const readEntries = Object.keys(postReadCounts).map(pIdx => {
-        const postObj = allPostsData[parseInt(pIdx, 10)];
-        let title = `منشور #${pIdx}`;
+        const numericIdx = parseInt(pIdx, 10);
+        const isNumeric = !isNaN(numericIdx);
+        const postObj = isNumeric ? allPostsData[numericIdx] : null;
+        let title = isNumeric ? `منشور #${pIdx}` : (postFirstReadByIdentity[`${pIdx}_HUR`]?.postTitle || postFirstReadByIdentity[`${pIdx}_FiDAA`]?.postTitle || pIdx);
         if (postObj && postObj.content) {
             const plain = postObj.content.replace(/<[^>]*>/g, '').trim();
             if (plain) title = plain.substring(0, 45) + (plain.length > 45 ? '...' : '');
@@ -644,12 +744,27 @@ function renderAnalyticsDashboard() {
         const firstFidaa = postFirstReadByIdentity[`${pIdx}_FiDAA`]?.firstReadAt || '—';
         return {
             postIndex: pIdx,
+            numericIdx: isNumeric ? numericIdx : -1,
+            lastOrder: postLastReadOrder[pIdx] || 0,
             title: title,
             count: postReadCounts[pIdx],
             firstHur: firstHur,
             firstFidaa: firstFidaa
         };
-    }).sort((a, b) => b.count - a.count);
+    }).sort((a, b) => {
+        if (a.numericIdx !== -1 && b.numericIdx !== -1) {
+            return b.numericIdx - a.numericIdx;
+        }
+        if (a.numericIdx !== -1) return -1;
+        if (b.numericIdx !== -1) return 1;
+        return b.lastOrder - a.lastOrder;
+    });
+
+    const visibleReads = readEntries.slice(0, visibleReadsCount);
+    const remainingReads = Math.max(0, readEntries.length - visibleReadsCount);
+
+    const visibleLogins = loginEntries.slice(0, visibleLoginsCount);
+    const remainingLogins = Math.max(0, loginEntries.length - visibleLoginsCount);
 
     let html = `
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px;">
@@ -676,7 +791,7 @@ function renderAnalyticsDashboard() {
     if (readEntries.length === 0) {
         html += `<p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">لا توجد بيانات قراءة مسجلة لهذا الفلتر بعد.</p>`;
     } else {
-        readEntries.forEach(item => {
+        visibleReads.forEach(item => {
             html += `
                 <div class="manage-item" style="flex-direction: column; align-items: stretch; gap: 6px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
@@ -690,6 +805,16 @@ function renderAnalyticsDashboard() {
                 </div>
             `;
         });
+
+        if (remainingReads > 0) {
+            html += `
+                <div style="text-align: center; margin: 12px 0 24px;">
+                    <button type="button" class="btn-analytics-more" onclick="showMoreAnalyticsReads()">
+                        عرض المزيد (${toArabicNumbers(remainingReads)} متبقي) ▼
+                    </button>
+                </div>
+            `;
+        }
     }
 
     html += `<h3 style="font-family: 'Tajawal', sans-serif; color: var(--primary); margin: 24px 0 12px; font-size: 1.1rem;">🕵️ سجل الدخول والبيانات والأجهزة</h3>`;
@@ -697,7 +822,7 @@ function renderAnalyticsDashboard() {
     if (loginEntries.length === 0) {
         html += `<p style="color: var(--text-muted); font-size: 0.9rem;">لا توجد عمليات دخول مسجلة حتى الآن.</p>`;
     } else {
-        loginEntries.forEach(log => {
+        visibleLogins.forEach(log => {
             const badgeColor = log.identity === 'HUR' ? 'var(--primary)' : 'var(--success)';
             html += `
                 <div class="manage-item" style="flex-direction: column; align-items: stretch; gap: 6px;">
@@ -712,6 +837,16 @@ function renderAnalyticsDashboard() {
                 </div>
             `;
         });
+
+        if (remainingLogins > 0) {
+            html += `
+                <div style="text-align: center; margin: 12px 0 16px;">
+                    <button type="button" class="btn-analytics-more" onclick="showMoreAnalyticsLogins()">
+                        عرض المزيد (${toArabicNumbers(remainingLogins)} متبقي) ▼
+                    </button>
+                </div>
+            `;
+        }
     }
 
     container.innerHTML = html;
@@ -804,6 +939,7 @@ async function verifyPass() {
                     document.getElementById('login-screen').style.display = 'none';
                     if(isAdminMode) {
                         document.getElementById('admin-panel').style.display = 'block';
+                        updateAdminScrollNavVisibility();
                         initAdminEditor();
                         const savedT = localStorage.getItem('hur_gh_token');
                         if(savedT) document.getElementById('gh-token').value = savedT;
@@ -927,7 +1063,10 @@ function toggleRepliesSection(index) {
                         <div class="reply-item">
                             <div class="reply-author">👤 ${rep.author} <span style="font-size:0.75rem;color:var(--text-muted);font-weight:400;">(${toArabicNumbers(rep.date)})</span></div>
                             <div class="reply-text ${isRepTrunc ? 'truncated' : ''}" id="reply-text-${index}-${repIdx}">${rep.text}</div>
-                            <button class="btn-reply-read-more" id="reply-read-btn-${index}-${repIdx}" onclick="toggleReplyReadMore(${index}, ${repIdx})" ${isRepTrunc ? '' : 'style="display:none;"'}>عرض المزيد ▼</button>
+                            <div class="reply-actions-row">
+                                <button class="btn-reply-read-more" id="reply-read-btn-${index}-${repIdx}" onclick="toggleReplyReadMore(${index}, ${repIdx})" ${isRepTrunc ? '' : 'style="display:none;"'}>عرض المزيد ▼</button>
+                                <button type="button" class="btn-copy-text" onclick="copyReplyText(${index}, ${repIdx})"><span>📋</span> نسخ النص</button>
+                            </div>
                         </div>`;
                 });
             } else {
@@ -1243,10 +1382,13 @@ function renderPosts() {
             }
         }
 
+        let hasPostCopyableText = false;
         if(post.content) {
             const tempPostDiv = document.createElement('div');
             tempPostDiv.innerHTML = post.content;
-            const plainLen = (tempPostDiv.textContent || tempPostDiv.innerText || '').trim().length;
+            const plainStr = (tempPostDiv.textContent || tempPostDiv.innerText || '').trim();
+            const plainLen = plainStr.length;
+            hasPostCopyableText = plainLen > 0;
             const isTruncated = plainLen > 250 && currentPostId === null;
 
             html += `
@@ -1260,6 +1402,10 @@ function renderPosts() {
                 <button class="btn-copy-link-fakhfakha" onclick="copyDeepLink('${tabId}', '${post.folder || ''}', ${post.realIndex})">
                     <span>🔗</span> نسخ رابط المنشور
                 </button>
+                ${hasPostCopyableText ? `
+                <button type="button" class="btn-copy-text" onclick="copyPostText(${post.realIndex})">
+                    <span>📋</span> نسخ النص
+                </button>` : ''}
             </div>
         `;
 
@@ -1348,6 +1494,7 @@ function renderFidaaTabContent(feed) {
         const fidaaThreadId = 200000 + fIdx;
         combinedFeedItems.push({
             isOfficial: false,
+            fidaaReversedIdx: fIdx,
             threadIndex: fidaaThreadId,
             date: fPost.date,
             content: fPost.text,
@@ -1362,6 +1509,7 @@ function renderFidaaTabContent(feed) {
             const tIdx = item.threadIndex;
             const itemReplies = repliesMap[tIdx] || [];
             const repliesCount = itemReplies.length;
+            const hasText = extractPlainTextFromHtml(item.content).length > 0;
 
             if (item.isOfficial) {
                 html += `
@@ -1375,6 +1523,10 @@ function renderFidaaTabContent(feed) {
                             <button class="btn-copy-link-fakhfakha" onclick="copyDeepLink('fidaa', '${item.folder || ''}', ${item.realIndex})">
                                 <span>🔗</span> نسخ رابط المنشور
                             </button>
+                            ${hasText ? `
+                            <button type="button" class="btn-copy-text" onclick="copyPostText(${item.realIndex})">
+                                <span>📋</span> نسخ النص
+                            </button>` : ''}
                         </div>
                         <div class="replies-section">
                             <button class="btn-reply-toggle" id="replies-toggle-btn-${tIdx}" onclick="toggleRepliesSection(${tIdx})">
@@ -1402,6 +1554,12 @@ function renderFidaaTabContent(feed) {
                             <span class="post-date">🕒 ${toArabicNumbers(item.date)}</span>
                         </div>
                         <div class="post-body">${item.content}</div>
+                        ${hasText ? `
+                        <div class="post-footer-actions">
+                            <button type="button" class="btn-copy-text" onclick="copyFidaaBoardPostText(${item.fidaaReversedIdx})">
+                                <span>📋</span> نسخ النص
+                            </button>
+                        </div>` : ''}
                         <div class="replies-section">
                             <button class="btn-reply-toggle" id="replies-toggle-btn-${tIdx}" onclick="toggleRepliesSection(${tIdx})">
                                 💬 عرض الردود والمكاتبات <span id="replies-count-${tIdx}">(${toArabicNumbers(repliesCount)})</span>
@@ -1733,6 +1891,7 @@ async function fetchPostsForAdmin() {
     const loader = document.getElementById('admin-loader');
     const listContainer = document.getElementById('manage-posts-list');
     loader.style.display = 'block';
+    updateAdminScrollNavVisibility();
 
     try {
         const res = await fetch(`https://raw.githubusercontent.com/${GITHUB_USER}/${REPO_NAME}/main/posts.json?t=${Date.now()}`);
@@ -1744,6 +1903,7 @@ async function fetchPostsForAdmin() {
         loader.style.display = 'none';
         allPostsData = [];
         listContainer.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">قائمة المنشورات فارغة.</p>';
+        updateAdminScrollNavVisibility();
     }
 }
 
@@ -1753,6 +1913,7 @@ function renderAdminList() {
 
     if(!allPostsData || allPostsData.length === 0) {
         listContainer.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">قائمة المنشورات فارغة.</p>';
+        updateAdminScrollNavVisibility();
         return;
     }
 
@@ -1787,6 +1948,8 @@ function renderAdminList() {
                 </div>
             </div>`;
     });
+
+    updateAdminScrollNavVisibility();
 }
 
 function prepareEdit(index) {
