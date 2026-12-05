@@ -147,6 +147,19 @@ var quillAdmin;
 let replyEditors = {};
 var fidaaEditor = null;
 
+function isGoogleDriveUrl(url) {
+    return /https?:\/\/(drive|docs)\.google\.com\//i.test(String(url || '').trim());
+}
+
+function getGoogleDrivePreviewUrl(url) {
+    const cleanUrl = String(url || '').trim();
+    const fileIdMatch = cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || cleanUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (fileIdMatch && fileIdMatch[1]) {
+        return `https://drive.google.com/file/d/${fileIdMatch[1]}/preview`;
+    }
+    return cleanUrl.replace(/\/view(\?.*)?$/i, '/preview');
+}
+
 function extractPlainTextFromHtml(htmlStr) {
     if (!htmlStr) return '';
     const tempDiv = document.createElement('div');
@@ -1259,11 +1272,14 @@ function renderHomeTimeline() {
         let previewText = 'محتوى نصّيّ...';
 
         if (post.image) {
-            const lowerUrl = post.image.toLowerCase();
-            if (lowerUrl.includes('.pdf') || lowerUrl.endsWith('.pdf')) { typeIcon = '📄'; previewText = 'ملفّ PDF'; }
-            else if (lowerUrl.match(/\.(mp3|wav|ogg|m4a|aac|flac)/)) { typeIcon = '🎧'; previewText = 'مقطع صوتيّ'; }
-            else if (lowerUrl.match(/\.(mp4|mov|webm|ogg|m4v|avi|mkv)/)) { typeIcon = '🎬'; previewText = 'ملفّ فيديو'; }
-            else { typeIcon = '🖼️'; previewText = 'مرفق مرئيّ (صورة)'; }
+            if (isGoogleDriveUrl(post.image)) { typeIcon = '☁️'; previewText = 'مرفق Google Drive'; }
+            else {
+                const lowerUrl = post.image.toLowerCase();
+                if (lowerUrl.includes('.pdf') || lowerUrl.endsWith('.pdf')) { typeIcon = '📄'; previewText = 'ملفّ PDF'; }
+                else if (lowerUrl.match(/\.(mp3|wav|ogg|m4a|aac|flac)/)) { typeIcon = '🎧'; previewText = 'مقطع صوتيّ'; }
+                else if (lowerUrl.match(/\.(mp4|mov|webm|ogg|m4v|avi|mkv)/)) { typeIcon = '🎬'; previewText = 'ملفّ فيديو'; }
+                else { typeIcon = '🖼️'; previewText = 'مرفق مرئيّ (صورة)'; }
+            }
         }
 
         if (post.content && post.content.trim() !== '') {
@@ -1271,7 +1287,7 @@ function renderHomeTimeline() {
             if (plainText.trim() !== '') {
                 previewText = plainText.substring(0, 80) + '...';
                 typeIcon = '🖋️'; 
-                if (post.image) typeIcon += ' / 🖼️';
+                if (post.image) typeIcon += isGoogleDriveUrl(post.image) ? ' / ☁️' : ' / 🖼️';
             }
         }
 
@@ -1338,7 +1354,7 @@ function renderPosts() {
                 const imgArray = post.image.split(',').map(url => url.trim()).filter(url => url.length > 0);
                 imgArray.forEach(imgUrl => {
                     const lower = imgUrl.toLowerCase();
-                    if(!lower.match(/\.(mp4|mov|webm|ogg|m4v|avi|mkv)/)) {
+                    if(!lower.match(/\.(mp4|mov|webm|ogg|m4v|avi|mkv)/) && !isGoogleDriveUrl(imgUrl)) {
                         visualsHtml += `
                             <div class="visual-card" onclick="goToPost('visuals', 'all', ${post.realIndex})">
                                 <img src="${imgUrl}" alt="Visual Image" loading="lazy">
@@ -1384,8 +1400,18 @@ function renderPosts() {
             
             mediaItems.forEach(mediaUrl => {
                 const lowerUrl = mediaUrl.toLowerCase();
-                
-                if(lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?')) {
+
+                if(isGoogleDriveUrl(mediaUrl)) {
+                    const drivePreviewUrl = getGoogleDrivePreviewUrl(mediaUrl);
+                    html += `
+                        <div style="width: 100%; height: 460px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 15px;">
+                            <iframe src="${drivePreviewUrl}" width="100%" height="100%" style="border: none;" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                        </div>
+                        <div style="margin-bottom: 15px; text-align: left;">
+                            <a href="${mediaUrl}" target="_blank" style="color: var(--primary); font-size: 0.9rem; text-decoration: underline;">☁️ فتح الملفّ في Google Drive</a>
+                        </div>
+                    `;
+                } else if(lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf?')) {
                     html += `
                         <div style="width: 100%; height: 500px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 15px;">
                             <iframe src="${mediaUrl}#view=FitH" width="100%" height="100%" style="border: none;"></iframe>
@@ -1423,7 +1449,7 @@ function renderPosts() {
 
             const imageItems = mediaItems.filter(url => {
                 const l = url.toLowerCase();
-                return !l.match(/\.(pdf|mp3|wav|ogg|m4a|aac|flac|mp4|mov|webm|m4v|avi|mkv)/) && !l.includes('.pdf?') && !l.includes('.mp3?');
+                return !isGoogleDriveUrl(url) && !l.match(/\.(pdf|mp3|wav|ogg|m4a|aac|flac|mp4|mov|webm|m4v|avi|mkv)/) && !l.includes('.pdf?') && !l.includes('.mp3?');
             });
 
             if (imageItems.length === 1) {
